@@ -42,7 +42,7 @@ def pose(n):
     bg.inputs[1].default_value = q[7]*(.6 if sun.hide_render else 1)
     for o in special:
         if 'when' in o: o.hide_render = not o['when'][0] <= t < o['when'][1]
-        if 'wall' in o: x = f['cam'][0]; o.visible_camera = x[1] < o['wall'][2] if o['ceiling'] else x[0]*o['wall'][0]+x[2]*o['wall'][1] < o['wall'][2]
+        if 'wall' in o: x = f['cam'][0]; o.visible_camera = x[1] < o['wall'][2] if o['ceiling'] else x[0]*o['wall'][0]+x[2]*o['wall'][1] < o['wall'][2]; o.visible_shadow = o.visible_diffuse = o.visible_glossy = o.visible_camera
     for o in PP.values(): o.hide_render = True
     for g, x, y, z, fl, h in f['people']:
         o = PP[g.split('/')[0]]; o.hide_render = False; o.location = (x, -z, y); d = p-o.location; o.rotation_euler = (0, 0, math.atan2(d.x, -d.y)); o.scale = (-h if fl else h, h, h); nt = o.data.materials[0].node_tree

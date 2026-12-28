@@ -28,20 +28,21 @@ class Story:
     def __init__(s, length, title='', size=(540, 960), fps=24, font=None, latin=None, assets='assets'):
         s.assets = assets; s.boxed = []
         s.L, s.title, s.fps, (s.W, s.H) = length, title, fps, size; s.N = int(round(length * fps)); s.T = np.arange(s.N) / fps
-        s.beats, s.things, s.flats, s.movers, s.people, s.shots, s.says, s.sounds, s.lights = [], [], [], [], [], [], [], [], [(0, 'day')]; s.font, s.latin = font, latin; s.titles, s.props, s.lamps = [], [], []
+        s.beats, s.things, s.flats, s.movers, s.people, s.shots, s.says, s.sounds, s.lights = [], [], [], [], [], [], [], [], [(0, 'day')]; s.font, s.latin = font, latin; s.titles, s.props, s.lamps, s.rooms = [], [], [], {}
     # ---------- writing the story
     def beat(s, a, b, what, why): s.beats.append((a, b, what, why))
     def flat(s, x0, x1, z0, z1, colour, y=0.0, place='out', rough=.9, bumpy=.15): s.flats.append(dict(x=(x0, x1), z=(z0, z1), y=y, c=colour, place=place, rough=rough, bumpy=bumpy))
     def lamp(s, x, y, z, power=60, colour=(255, 225, 180), size=1.2, place='out'): s.lamps.append(dict(x=x, y=y, z=z, power=power, colour=colour, size=size, place=place))
-    def room(s, place, x, z, l, w, h=2.8, wall=(225, 205, 165), floor=(130, 60, 45), doors=(), power=130):
+    def room(s, place, x, z, l, w, h=2.8, wall=(225, 205, 165), floor=(130, 60, 45), doors=(), power=130, dado=None):
         """a closed room, l along x, w along z. A wall is left out of the picture when the camera stands behind it. doors: [(side, middle, width)], side = 'back' 'front' 'left' 'right', middle measured along that wall from the middle of the room"""
-        s.flat(x-l/2, x+l/2, z-w/2, z+w/2, floor, place=place, rough=.4, bumpy=.03); d = .12
+        s.rooms[place] = (x, z, l, w, h); s.flat(x-l/2-3, x+l/2+3, z-w/2-3, z+w/2+4, floor, place=place, rough=.4, bumpy=.03); d = .12
         for side, nx, nz, length in (('back', 0, -1, l), ('front', 0, 1, l), ('left', -1, 0, w), ('right', 1, 0, w)):
             gaps = sorted((m-k/2, m+k/2) for a, m, k in doors if a == side); a = -length/2 - (d if nz else 0); parts = []
             for g0, g1 in gaps: parts += [(a, g0, 0, h), (g0, g1, 2.1, h)]; a = g1
             parts.append((a, length/2 + (d if nz else 0), 0, h)); far = (w if nz else l)/2 + d/2
             for a, b, y0, y1 in parts:
                 if b-a < .02: continue
+                if dado and y0 == 0: m = (a+b)/2; g = far-d/2-.006; q = s.box(f'{place} dado {side}', 'dado', x+(m if nz else nx*g), z+(nz*g if nz else m), (b-a) if nz else .012, 1.0, .012 if nz else (b-a), place=place, colour=dado, tag=False, solid=False, view=False); q['wall'] = (nx, nz, (x*nx+z*nz)+far-d/2)
                 m = (a+b)/2; q = s.box(f'{place} wall {side}', 'wall', x+(m if nz else nx*far), z+(nz*far if nz else m), (b-a) if nz else d, y1-y0, d if nz else (b-a), y=y0, place=place, colour=wall, tag=False); q['wall'] = (nx, nz, (x*nx+z*nz)+far-d/2)
         q = s.box(f'{place} ceiling', 'ceiling', x, z, l+.24, .1, w+.24, y=h, place=place, colour=(235, 230, 215), tag=False, solid=False); q['wall'] = None; s.lamp(x, h-.12, z, power, size=min(l, w)*.6, place=place)
     def prop(s, name, keys, size=None, asset=None, colour=(220, 60, 50), place='out', held_by=None):
@@ -58,12 +59,48 @@ class Story:
         """the data card assets/CODE.json, or a plain box of this size as long as the file is not there"""
         f = f'{s.assets}/{code}.json'
         if code and os.path.exists(f): return json.load(open(f))
+        if code and os.path.exists('sizes.json'):                                     # known real sizes, although the model is not here yet
+            z = json.load(open('sizes.json'))
+            if code in z: s.boxed.append(code); return dict(code=code, front=z[code].get('front', '+z'), box=z[code]['box'])
         if size is None: raise SystemExit(f'{f} is missing and no size=(long, high, wide) is given')
         if code: s.boxed.append(code)
         return dict(code=code, front='+x', box=[-size[0]/2, size[0]/2, 0, size[1], -size[2]/2, size[2]/2])
-    def asset(s, name, code, x, z, size=None, turn=0, y=0.0, place='out', solid=True, see=False, scale=1, tag=True, box=None, colour=None, view=True):
-        """a still thing from the asset folder, with its real size. box = [x0,x1,y0,y1,z0,z1] if only a part is solid (tree trunk, open stall)"""
-        c = s.card(code, size); b = box or c['box']; s.things.append(dict(n=name, k=name, b=tuple(q*scale for q in b), x=x, y=y, z=z, turn=turn, place=place, asset=code, solid=solid, see=see, c=colour, scale=scale, tag=tag, view=view)); return s.things[-1]
+    def asset(s, name, code, x, z, size=None, turn=0, y=0.0, place='out', solid=True, see=False, scale=1, tag=True, box=None, colour=None, view=True, tree=False, inside=None):
+        """a still thing from the asset folder, with its real size. box = [x0,x1,y0,y1,z0,z1] if only a part is solid (house without its yard, open stall). tree=True: trunk is solid, crown is not.
+        The full size must be free of other things. inside = name of the thing it stands in on purpose (pot in a yard, goods in a shop)"""
+        c = s.card(code, size); f = tuple(q*scale for q in c['box']); cx, cz = (f[0]+f[1])/2, (f[4]+f[5])/2; b = tuple(q*scale for q in box) if box else (cx-.3, cx+.3, 0, f[3]*.9, cz-.3, cz+.3) if tree else f
+        s.things.append(dict(n=name, k=name, b=b, full=f, tree=tree, inside=inside, x=x, y=y, z=z, turn=turn, place=place, asset=code, solid=solid, see=see, c=colour, scale=scale, tag=tag, view=view)); return s.things[-1]
+    # ---------- filling a place, always by real size, never by guess
+    def _reach(s, code, size, turn, scale=1):
+        b = dict(b=tuple(q*scale for q in s.card(code, size)['box']), x=0, z=0, turn=turn); c = corners(b); return min(q[0] for q in c), max(q[0] for q in c), min(q[1] for q in c), max(q[1] for q in c)
+    def row(s, codes, x0, x1, z, side='back', gap=.8, place='out', size=(6, 4, 6), trees=(), **k):
+        """houses, shops, trees side by side from x0 to x1. Their fronts stand on the line z. side 'back' = behind the road, looks to us; 'front' = on our side, looks to the road. A code that does not fit any more is left out; the list repeats"""
+        x, i, miss, out = x0, 0, 0, []; turn = 0 if side == 'back' else 180
+        while x < x1 and miss < len(codes):
+            c = codes[i % len(codes)]; i += 1; a, b, d, e = s._reach(c, size, turn, k.get('scale', 1))
+            if x+(b-a) > x1: miss += 1; continue
+            miss = 0; out.append(s.asset(f'{c} {len(s.things)}', c, x-a, z-e if side == 'back' else z-d, size=size, turn=turn, place=place, tree=c in trees or c.startswith('TR-'), **k)); x += (b-a)+gap
+        return out
+    def furnish(s, place, wall, items, size=(.8, 1, .5)):
+        """things against a wall of s.room: items [(code, along)] or [(code, along, height)] for things that hang. along is measured from the middle of the wall, seen from inside the plan (x or z)"""
+        X, Z, l, w, h = s.rooms[place]; turn = dict(back=0, left=90, right=-90, front=180)[wall]
+        for it in items:
+            c, al, y = (*it, 0)[:3]; a, b, d, e = s._reach(c, size, turn)
+            x, z = {'back': (X+al-(a+b)/2, Z-w/2-d+.03), 'front': (X+al-(a+b)/2, Z+w/2-e-.03), 'left': (X-l/2-a+.03, Z+al-(d+e)/2), 'right': (X+l/2-b-.03, Z+al-(d+e)/2)}[wall]; s.asset(f'{c} {len(s.things)}', c, x, z, size=size, turn=turn, y=y, place=place, view=y < 1.2 and s.card(c, size)['box'][3] > .6)
+    def scatter(s, codes, x0, x1, z0, z1, n, seed=1, keep=.6, place='out', size=(1, 1, 1), turns=True, **k):
+        """n small or middle things at free spots: not in other things, not on the way of any person or vehicle. Call it LAST, after people, vehicles and shots"""
+        import random; r = random.Random(seed); done = 0; ways = [(q[1], q[2], .5) for p in s.people for a, b in zip(p['path'], p['path'][1:]+p['path'][-1:]) if a[4] == place == b[4] for u in np.linspace(0, 1, 12) for q in [np.array(a[:3], float)+(np.array(b[:3], float)-np.array(a[:3], float))*u]]+[(m['x'][n_], m['z'][n_], max(m['b'][5], 1)) for m in s.movers if m['place'] == place for n_ in range(0, s.N, 4)]
+        lines = [(np.array(q['e'][m]), np.array(q['l'][m])) for q in s.shots if q['place'] == place and not q['follow'] for m in (0, 1)]
+        for _ in range(n*60):
+            if done == n: break
+            c = r.choice(codes); x, z, t = r.uniform(x0, x1), r.uniform(z0, z1), r.uniform(0, 360) if turns else 0; f = s.card(c, size)['box']; me = dict(b=tuple(f), full=tuple(f), tree=c.startswith('TR-0') and f[3] > 4, x=x, y=0, z=z, turn=t, n='', inside=None, place=place); rad = .5*min(3, math.hypot(f[1]-f[0], f[5]-f[4]))
+            if any(clash(me, b, keep) for b in s.things if b['place'] == place and b.get('full', b['b'])[3] > .05 and b['k'] != 'ceiling' and (b['solid'] or 'road' not in b['n'].lower())): continue
+            if any('road' in b['n'].lower() and not b['solid'] and hit(dict(me, y=0), dict(b, b=(*b['b'][:2], 0, 9, *b['b'][4:]))) for b in s.things if b['place'] == place): continue
+            if any(math.hypot(x-a, z-b) < rad+w for a, b, w in ways): continue
+            if f[3] > .5 and any(min(math.hypot(x-(E+(L-E)*u)[0], z-(E+(L-E)*u)[2]) for u in np.linspace(0, 1, 14)) < rad+.4 for E, L in lines): continue
+            s.asset(f'{c} {len(s.things)}', c, x, z, size=size, turn=t, place=place, tree=me['tree'], **k); done += 1
+        if done < n: print(f'scatter: only {done} of {n} found a free spot')
+        return done
     def mover(s, name, path, size=None, asset=None, colour=None, place='out', wheelbase=None, turn=None, y=0.0, riders=()):
         """drives along path [(t, x, z), ...]. It steers for real: the front axle follows the path, the rear is pulled behind. It exists for the whole film.
         riders: [(who, along, up, side, height), ...] : people cards that sit in it"""
@@ -133,6 +170,16 @@ def hit(a, b):                                                                  
             nx, nz = -(P[(k+1) % 4][1]-P[k][1]), P[(k+1) % 4][0]-P[k][0]; p = [x*nx+z*nz for x, z in A]; q = [x*nx+z*nz for x, z in B]
             if max(p) <= min(q)+1e-6 or max(q) <= min(p)+1e-6: return False
     (a0, a1), (b0, b1) = lo_hi(a), lo_hi(b); return a0 < b1-.02 and b0 < a1-.02
+def crown(t): f = t['full']; cx, cz, kx, kz = (f[0]+f[1])/2, (f[4]+f[5])/2, (f[1]-f[0])*.36, (f[5]-f[4])*.36; return dict(t, b=(cx-kx, cx+kx, f[3]*.45, f[3], cz-kz, cz+kz))
+def clash(a, b, keep=0):
+    """do two still things stand in each other? Full real size counts, of a tree the trunk against everything and the crown against walls and roofs"""
+    if a.get('inside') == b['n'] or b.get('inside') == a['n']: return False
+    if keep: f = a['full']; a = dict(a, full=(f[0]-keep, f[1]+keep, f[2], f[3], f[4]-keep, f[5]+keep))
+    T = lambda q: q.get('tree'); full = lambda q: dict(q, b=q.get('full', q['b'])); sh = lambda q, m=.03: dict(q, b=(q['b'][0]+m, q['b'][1]-m, q['b'][2], q['b'][3], q['b'][4]+m, q['b'][5]-m))
+    if T(a) and T(b): return hit(dict(a, b=tuple(v*3 if k in (0, 1, 4, 5) else v for k, v in enumerate(a['b']))), b)
+    if T(b): a, b = b, a
+    if T(a): return hit(a, full(b)) or hit(crown(a), b)
+    return hit(sh(full(a)), sh(full(b)))
 def local(b, p):
     a = math.radians(b['turn']); c, n = math.cos(a), math.sin(a); dx, dz = p[0]-b['x'], p[2]-b['z']; return np.array((dx*c-dz*n, p[1]-b['y'], dx*n+dz*c))
 def inside(b, p, m=0): q = local(b, p); x0, x1, y0, y1, z0, z1 = b['b']; return x0-m < q[0] < x1+m and y0-m < q[1] < y1+m and z0-m < q[2] < z1+m
@@ -144,6 +191,28 @@ def shown(b, E, t):                                                             
     if 'when' in b and not b['when'][0] <= t < b['when'][1]: return False
     if 'wall' not in b: return True
     return E[1] < b['y'] if b['wall'] is None else E[0]*b['wall'][0]+E[2]*b['wall'][1] < b['wall'][2]
+
+def rich(s, k):                                                                       # a house or shop is a small world of its own and counts as 3
+    for b in s.things:
+        if (b['asset'] or b['k']) == k and b['k'] != 'house':
+            f = b.get('full', b['b']); l, h, w = f[1]-f[0], f[3]-f[2], f[5]-f[4]; return 3 if not b.get('tree') and b['asset'] and 2.3 < h < 20 and l*w > 6 and min(l, w) > 2 and l < 40 else 1
+    return 1
+def filled(s, n):
+    """what does this picture show? -> kinds of things, and the share of the width where something stands behind the people (over the horizon, or on the back wall)"""
+    W, H = 135, 240; i, cam, sh = s.cam(n); C = basis(cam, H); D = []; ids = {}; room = s.rooms.get(sh['place'])
+    for b in s.things:
+        if b['place'] != sh['place'] or not shown(b, C[0], n/s.fps) or b['k'] == 'ceiling' or 'road' in b['n'].lower(): continue
+        for q in ([b, crown(b)] if b.get('tree') else [dict(b, b=b.get('full', b['b']))]):
+            y0, y1 = lo_hi(q); pts = [(x, y, z) for x, z in corners(q) for y in (y0, y1)]; v = [screen(C, p, W, H) for p in pts]; d = min(p[2] for p in v)
+            if max(p[2] for p in v) < .3: continue
+            if d < .3: v = [p for p in v if p[2] > .3]
+            h = cv2.convexHull(np.array([(p[0]*W, p[1]*H) for p in v]).clip(-4000, 4000).astype(np.int32)); D.append((np.mean([p[2] for p in v]), 0 if b['k'] in ('wall', 'dado') else ids.setdefault(b['n'], len(ids)+1), h))
+    img = np.zeros((H, W), np.int32)
+    for d, k, h in sorted(D, key=lambda e: -e[0]): cv2.fillConvexPoly(img, h, k)
+    name = {v: k for k, v in ids.items()}; cnt = np.bincount(img.ravel(), minlength=len(ids)+1); code = {b['n']: b['asset'] or b['k'] for b in s.things}; kinds = {code[name[k]] for k in range(1, len(cnt)) if cnt[k] > 30}
+    if room: band = img[int(H*.05):int(H*.8)]                                               # anything on or in front of the wall
+    else: hz = int(np.clip(screen(C, C[0]+np.array(cam[1]-cam[0])*(1, 0, 1)*1e4, W, H)[1]*H, 8, H)); band = img[max(0, hz-16):max(1, hz-3)]
+    return kinds, float((band > 0).any(0).mean())
 
 # ---------------------------------------------------------------- checks
 def check(s):
@@ -165,6 +234,20 @@ def check(s):
             if q['a']+.1 < sh['t'] < q['b']-.1: add(f'bubble "{q["text"]}" runs over the cut to "{sh["n"]}"', sh['t'])
     names = [q['n'] for q in s.people + s.movers]; [add(f'the name {n} is used twice', 0) for n, c in collections.Counter(names).items() if c > 1]
     solid = [b for b in s.things if b['solid'] and not b['see']]; block = [b for b in s.things if not b['see'] and b['view']]
+    # two still things in one spot
+    st = [b for b in s.things if b['k'] not in ('wall', 'ceiling', 'dado') and b['solid']]; wl = [b for b in s.things if b['k'] == 'wall']
+    for i, a in enumerate(st):
+        for b in st[i+1:]:
+            if a['place'] == b['place'] and clash(a, b): add(f'OVERLAP: {a["n"]} and {b["n"]} stand in each other', 0)
+        for b in wl:
+            if a['place'] == b['place'] and hit(dict(a, b=a.get('full', a['b'])), dict(b, b=tuple(v*.98 for v in b['b']))): add(f'OVERLAP: {a["n"]} goes through the {b["n"]}', 0)
+    # empty places
+    ends = [q['t'] for q in s.shots[1:]]+[s.L]
+    for q, e in zip(s.shots, ends):
+        for u in (.15, .5, .85):
+            k = min(s.N-1, int((q['t']+(e-q['t'])*u)*s.fps)); kinds, cover = filled(s, k); E, L, f = s.cam(k)[1]; F = s.find(q['focus'], k) if q['focus'] else L; kinds |= {m['n'] for m in s.state(k)[0] if m['prop'] and m['place'] == q['place']}; num = sum(rich(s, v) for v in kinds); near = math.dist(E, F)*math.tan(math.radians(f/2)) < 1.5; need = 4 if near else 6
+            if num < need: add(f'EMPTY: shot "{q["n"]}" shows too little: {num} of {need} different things ({", ".join(sorted(kinds)) or "nothing"})', k/s.fps)
+            if cover < (.75 if near else .85): add(f'EMPTY: shot "{q["n"]}" has bare {"wall" if q["place"] in s.rooms else "horizon"} on {100-cover*100:.0f} % of its width', k/s.fps)
     for n in range(s.N):
         t = n/s.fps; M0, P = s.state(n); M = [m for m in M0 if not m['prop']]; i, (E, L, f), sh = s.cam(n); on = lambda b: 'when' not in b or b['when'][0] <= t < b['when'][1]; near = lambda b, x, z, r: abs(b['x']-x) < r and abs(b['z']-z) < r
         for a in range(len(M)):
@@ -290,7 +373,7 @@ def view(s, n, words=True):
         if f['place'] == sh['place']:
             q, _ = poly(C, [(f['x'][0], f['y'], f['z'][0]), (f['x'][1], f['y'], f['z'][0]), (f['x'][1], f['y'], f['z'][1]), (f['x'][0], f['y'], f['z'][1])], W, H)
             if q is not None: cv2.fillConvexPoly(img, q, dim(f['c'][::-1]), cv2.LINE_AA)
-    for b in s.things + M:
+    for b in [v for q in s.things for v in ([q, dict(crown(q), see=True, tag=False)] if q.get('tree') else [dict(q, b=q['full'])] if q.get('full') else [q])] + M:
         if b['place'] != sh['place'] or not shown(b, C[0], t): continue
         c = corners(b); y0, y1 = lo_hi(b); lo, hi = [(x, y0, z) for x, z in c], [(x, y1, z) for x, z in c]; mid = np.mean(lo+hi, 0); col = colour(b)
         for f, sha in [(hi, 1.0)] + [([lo[k], lo[(k+1) % 4], hi[(k+1) % 4], hi[k]], (.86, .66)[k % 2]) for k in range(4)]:
