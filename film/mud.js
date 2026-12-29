@@ -60,3 +60,5 @@ export function camera(t) {
   const u = ss(CUT, 3.4, t), v = ss(4, 4.5, t); return [mix(mix(.55, .42, u), .5, v), mix(1.25, 1.3, u), mix(mix(4.1, 3.55, u), 3.95, v), mix(mix(.28, .28, u), .05, v), 1.02 + .08 * u, .6, 38];
 }
 export const focus = (t) => t < CUT ? [-.1, 1, Z] : [.3, 1.1, Z];
+// background blur follows the shot size: wide 0, waist-up about .5, talking or close-up 1
+export const blur = (t) => t < CUT ? 0 : 1;
