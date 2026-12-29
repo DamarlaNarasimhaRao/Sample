@@ -1,0 +1,25 @@
+import * as T from 'three'; import {pics} from './film/actor.js';
+const js = await (await fetch('./work/scene.json')).json(), bin = await (await fetch('./work/scene.bin')).arrayBuffer(), OL = new T.ObjectLoader(), ML = new T.MaterialLoader();
+const images = await OL.parseImagesAsync(js.images), tex = OL.parseTextures(js.textures, images); ML.setTextures(tex);
+const TA = {Float32Array, Uint16Array, Uint32Array, Uint8Array, Int16Array, Int8Array, Int32Array, Uint8ClampedArray}, arr = ([c, o, n]) => new TA[c](bin, o, n);
+const attr = (a) => a.i ? new T.InstancedBufferAttribute(arr(a.d), a.n, a.z, a.i) : new T.BufferAttribute(arr(a.d), a.n, a.z);
+const geos = js.geos.map((g) => { const o = g.ic != null || Object.values(g.a).some((a) => a.i) ? new T.InstancedBufferGeometry() : new T.BufferGeometry(); for (const k in g.a) o.setAttribute(k, attr(g.a[k])); if (g.x) o.setIndex(attr(g.x)); g.g.forEach((q) => o.addGroup(q.start, q.count, q.materialIndex)); if (g.r[1] >= 0) o.setDrawRange(...g.r); if (g.ic != null) o.instanceCount = g.ic; return o; });
+const uni = (q) => q.t ? tex[q.t] : q.c ? new T.Color(...q.c) : q.k ? new T[q.k]().fromArray(q.a) : q.f ? new Float32Array(q.f) : q.l ? q.l.map(uni) : q.v;
+const mats = js.mats.map((q, i) => { const m = ML.parse(q.j); if (q.vs) { const u = Object.fromEntries(Object.entries(q.u).map(([k, v]) => [k, {value: uni(v)}])); m.onBeforeCompile = (s) => { Object.assign(s.uniforms, u); s.vertexShader = q.vs; s.fragmentShader = q.fs; }; m.customProgramCacheKey = () => 'm' + i; } return m; }), pick = (m) => Array.isArray(m) ? m.map((i) => mats[i]) : mats[m];
+const live = [], root = new T.Group(); root.matrixWorldAutoUpdate = false;
+for (const e of js.objs) {
+  let o; if (e.in) { o = new T.InstancedMesh(geos[e.g], pick(e.m), e.in.n); o.instanceMatrix = attr(e.in.m); if (e.in.c) o.instanceColor = attr(e.in.c); }
+  else if (e.sk) { o = new T.SkinnedMesh(geos[e.g], pick(e.m)); const bones = e.sk.inv.map(() => { const b = new T.Bone(); b.matrixAutoUpdate = b.matrixWorldAutoUpdate = false; return b; }); o.bindMode = e.sk.mode; o.bind(new T.Skeleton(bones, e.sk.inv.map((a) => new T.Matrix4().fromArray(a))), new T.Matrix4().fromArray(e.sk.b)); o.updateMatrixWorld = () => { o.bindMatrixInverse.copy(o.bindMode === 'detached' ? o.bindMatrix : o.matrixWorld).invert(); }; }
+  else o = new T.Mesh(geos[e.g], pick(e.m));
+  o.matrixAutoUpdate = o.matrixWorldAutoUpdate = false; o.matrix.fromArray(e.w); o.matrixWorld.fromArray(e.w); o.castShadow = e.c; o.receiveShadow = e.r; o.renderOrder = e.o; o.frustumCulled = e.f && !e.sk && !e.in; if (e.dm != null) o.customDepthMaterial = pick(e.dm); if (e.live != null) live[e.live] = o; root.add(o);
+}
+export async function needFrames(L) { const img = async (u) => { const i = new Image(); i.src = u; await i.decode(); return i; }; for (const f of L) { const n = String(f).padStart(4, '0'), a = new T.Texture(await img(`./work/mani/${n}.webp`)), b = new T.Texture(await img(`./work/mani/${n}n.png`)); a.colorSpace = T.SRGBColorSpace; a.anisotropy = 8; b.flipY = false; b.generateMipmaps = false; b.minFilter = T.LinearFilter; a.needsUpdate = b.needsUpdate = true; pics[f] = [a, b]; } }
+export const LIB = {T, load: async () => {}, make: () => ({update() {}}), place() {}};
+export const moveLive = (f) => js.mv[f].forEach((q, i) => { const o = live[i]; o.matrixWorld.fromArray(q.w); if (q.b) { q.b.forEach((m, k) => o.skeleton.bones[k].matrixWorld.fromArray(m)); o.skeleton.update(); o.updateMatrixWorld(); } });
+export function makeStage(W, H) {
+  const R = new T.WebGLRenderer({antialias: true, preserveDrawingBuffer: true}); R.setSize(W, H); R.shadowMap.enabled = true; R.shadowMap.type = T.PCFSoftShadowMap; R.toneMapping = T.ACESFilmicToneMapping; R.toneMappingExposure = 1.02;
+  const S = new T.Scene(), dir = new T.Vector3(.45, .62, .55).normalize(), sun = new T.DirectionalLight('#ffe2b4', 3.1); sun.castShadow = true; sun.shadow.bias = -.0004; S.add(root, sun, sun.target, new T.HemisphereLight('#8fb6ff', '#8a5a44', .95));
+  const env = new T.Scene(); env.add(new T.Mesh(new T.SphereGeometry(150, 32, 16), new T.ShaderMaterial({side: T.BackSide, depthWrite: false, vertexShader: 'varying vec3 d;void main(){d=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: 'varying vec3 d;void main(){vec3 n=normalize(d);float h=clamp(n.y,0.,1.);vec3 c=mix(vec3(.63,.76,.93),vec3(.09,.28,.72),pow(h,.6));float k=max(dot(n,normalize(vec3(.45,.62,.55))),0.);c+=vec3(1.,.82,.5)*(pow(k,900.)*9.+pow(k,12.)*.25);if(n.y<0.)c=mix(c,vec3(.25,.2,.17),min(1.,-n.y*6.));gl_FragColor=vec4(c,1.);}'})));
+  const cols = ['#f0a63a', '#3bb0a4', '#e86a7a', '#7d8fe0', '#e9d27a', '#78b85a']; for (let i = 0; i < 22; i++) { const a = i / 22 * Math.PI * 2, h = 5 + (i * 7 % 13) / 13 * 6, m = new T.Mesh(new T.BoxGeometry(5, h, 2), new T.MeshBasicMaterial({color: cols[i % 6]})); m.position.set(Math.cos(a) * 22, h / 2 - 1, Math.sin(a) * 22); m.lookAt(0, h / 2 - 1, 0); env.add(m); }
+  S.environment = new T.PMREMGenerator(R).fromScene(env, 0, .1, 200).texture; return {R, S, sun, dir, cam: new T.PerspectiveCamera(45, W / H, .2, 2400)};
+}
