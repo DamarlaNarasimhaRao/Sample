@@ -1,0 +1,37 @@
+name: bridge full 45s 540p 40 split
+on:
+  push: { branches: [bridge-test], paths: ['bridge/full/**', '.github/workflows/bridge-full.yml'] }
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix: { part: [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39] }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: cd bridge/kit && npm i --no-save playwright@1.63.0 && npx playwright install --with-deps chromium
+      - name: draw 1 of every 40 frames
+        run: |
+          list=$(seq -s, ${{ matrix.part }} 40 1349)
+          KIT=$PWD/bridge/kit FILM=$PWD/bridge/full node bridge/kit/tools/render.mjs $PWD/out 540 $list
+      - uses: actions/upload-artifact@v4
+        with: { name: "part-${{ matrix.part }}", path: out, retention-days: 1 }
+  join:
+    needs: render
+    runs-on: ubuntu-latest
+    permissions: { contents: write }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { path: out, pattern: "part-*", merge-multiple: true }
+      - run: |
+          command -v ffmpeg || (sudo apt-get update && sudo apt-get install -y ffmpeg)
+          test "$(ls out/*.jpg | wc -l)" = 1350
+          mkdir -p bridge/result
+          ffmpeg -loglevel error -framerate 30 -i out/%04d.jpg -i bridge/full/build/all.wav -af loudnorm=I=-15:TP=-1.2 -ar 44100 -c:v libx264 -crf 20 -pix_fmt yuv420p -c:a aac -b:a 192k -t 45 -movflags +faststart bridge/result/full-540p.mp4
+      - run: |
+          git config user.name github-actions && git config user.email github-actions@users.noreply.github.com
+          git add bridge/result && git commit -qm "bridge full render" && git push origin HEAD:bridge-test
