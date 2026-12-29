@@ -53,7 +53,7 @@ export async function build({T, K, Dt, hash: H, V}) {
   po('Window', G(box(1.1, 1.0, .05, std('#ffc880', {r: .4}), 1.55, 1.95, -2.08), ...[-.55, 0, .55].map(x => box(.05, 1.06, .08, dwood, 1.55 + x, 1.95, -2.06)), ...[-.5, .5].map(y => box(1.16, .05, .08, dwood, 1.55, 1.95 + y, -2.06))));
   const cal = pic(.5, .65, (q, W, h) => { q.fillStyle = '#fff8ee'; q.fillRect(0, 0, W, h); q.fillStyle = '#c23a2c'; q.fillRect(0, 0, W, h * .25); big(q, 'DEC', W / 2, h * .13, .1, '#fff'); big(q, '29', W / 2, h * .6, .22, '#1c1820'); }, {k: 300}); cal.position.set(-.85, 1.55, -2.08); po('Calendar', cal);
   const ck = G(cyl(.22, .22, .04, dark, 0, 0, 0, 0, 24), cyl(.19, .19, .045, white, 0, 0, 0, 0, 24), box(.02, .05, .13, dark, 0, .025, -.06), box(.09, .05, .02, dark, .04, .025, 0)); ck.rotation.x = PI / 2; ck.position.set(.95, 2.3, -2.06); po('Clock', ck);
-  D.fan = G(cyl(.09, .09, .08, dwood, 0, 0, 0, 0, 12), ...[0, 1, 2].map(i => { const w = G(box(.75, .015, .16, cream, .45, 0, 0)); w.rotation.y = i * PI * 2 / 3; return w; })); D.fan.position.set(-.55, 2.55, -.6); po('Fan', D.fan);
+  D.fan = G(cyl(.09, .09, .08, dwood, 0, 0, 0, 0, 12), ...[0, 1, 2].map(i => { const w = G(box(.75, .015, .16, cream, .45, 0, 0)); w.rotation.y = i * PI * 2 / 3; return w; })); D.fan.position.set(-.55, 2.95, -.9); po('Fan', D.fan);
   D.phone2 = phone('Phone two', off); lib('ST-130', .55, .945, .42, 200, 1, off); lib('ST-016', -.35, .945, .55, 0, 1, off);
   st.userData.D = D; off.userData.D = D; return {street: st, office: off};
 }

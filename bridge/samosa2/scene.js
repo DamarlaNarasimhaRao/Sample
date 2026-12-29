@@ -17,8 +17,8 @@ export async function scene(W) {
   const ST = {old: {hip: [0, 316], L: [-130, 290], R: [130, 290], eL: 16, eR: 16, fl: [-52, 540, 0], fr: [52, 540, 0]}, eng: {hip: [0, 404], L: [-104, 340], R: [104, 340], eL: 12, eR: 12, fl: [-42, 610, 0], fr: [42, 610, 0]}, baker: {hip: [0, 300], L: [-120, 180], R: [120, 180], nolegs: 1}};
   const man = (n, KK, pos, K, o = {}) => { const m = rk(n); K[0][1] = {h: [0, 0, 100, 0], ...ST[m], ...K[0][1]}; for (const q of K) if (q[1].t !== undefined) { const p = q[1].d || [0, 0]; q[1].h = [p[0], p[1], 100, q[1].t]; delete q[1].t; delete q[1].d; } const pf = typeof pos === 'function' ? pos : () => pos, hh = o.hh ?? (HS[m] || 540) * KB; return jo(n, KK, K, {rel: 1, at: f => { const p = pf(f); return V(p[0], (p[2] || 0) + hh, p[1]); }, size: o.k ?? KB, front: .16, ...o}); };
   // ---- one hour: late evening, warm gold against violet. The office at the same hour
-  const gold = {...M.day, sun: 5.0, sunC: '#ffc070', sd: [.35, .42, .84], hemi: 1.7, hs: '#b0a0c8', hg: '#6a4c34', env: .38, wk: .2, fog: ['#eab070', 24, 150], sky: ['#ffd488', '#e0a080', '#6c74a8'], cloud: '#f0c0a8', co: .7, sat: 1.08};
-  const dusk = {...gold, sun: 4.0, sunC: '#ff9458', hemi: 1.9, hs: '#8a7cc0', fog: ['#c47868', 18, 120], sky: ['#ffa870', '#a06090', '#343474'], cloud: '#9a78a8', sat: 1.12};
+  const gold = {...M.day, sun: 5.0, sunC: '#ffc070', sd: [.35, .42, .84], hemi: 1.7, hs: '#b0a0c8', hg: '#6a4c34', env: .38, wk: .2, fog: ['#eab070', 24, 150], sky: ['#ffd488', '#e0a080', '#6c74a8'], cloud: '#f0c0a8', co: .7, sat: .84};
+  const dusk = {...gold, sun: 4.0, sunC: '#ff9458', hemi: 1.9, hs: '#8a7cc0', fog: ['#c47868', 18, 120], sky: ['#ffa870', '#a06090', '#343474'], cloud: '#9a78a8', sat: .86};
   const room = {...gold, sun: 3.4, sd: [.5, .6, .62], wk: .1};
   const MZ = -.72, MX = -1.15, BX = .62, BZ = .66;
   const S = n => B[n][0], E = n => B[n][1], N = n => E(n) - S(n);
@@ -96,7 +96,7 @@ export async function scene(W) {
     birds.forEach((g, i) => { g.position.set(-8 + ((f * .035 + i * 4.3) % 18), 4.6 + i * .5 + .2 * sin(f / 9 + i), -9); g.children.forEach((w, k) => { w.rotation.z = (k ? 1 : -1) * .5 * sin(f / 3 + i); }); });
     // jeep: behind him in the flash, again at the end
     D.jeep.visible = false;
-    if (n === 'hook' && f < S('hook') + RUN0) put(D.jeep, [lp(6.2, 2.6, (f - S('hook')) / RUN0), 0, 1.1]);
+    if (n === 'hook' && f < S('hook') + RUN0) put(D.jeep, [lp(5.4, 2.7, (f - S('hook')) / RUN0), 0, 1.1]);
     if (n === 'flee' && f > S('flee') + 60) put(D.jeep, [lp(-9, -3.4, ss(S('flee') + 60, E('flee'), f)), 0, 3.4]);
     if (n === 'end') put(D.jeep, [lp(-3.4, -2.2, ss(S('end'), S('end') + 30, f)), 0, 3.4]);
     if (ACTS[n]) {
@@ -145,15 +145,15 @@ export async function scene(W) {
     flee: [['two', 1700, 1750, 0], ['gali', 1650, 1850, 24], ['mas', 1900, 2050, 66], ['wide', 1650, 1800, 92]],
     end: [['mas', 1850, 2000, 0], ['end', 1750, 1900, 24]]};
   const NOPEOPLE = new Set();
-  const shots = [];
+  const shots = [], NEAR = {face: 1.32, masF: 1.25, boyL: 1.06, oF: 1.12};
   for (const n of Object.keys(B)) {
     if (/insp/.test(n)) { const m = INS[n][0], L = {insp1: [['o', 1900, 2050, 0], ['oF', 2300, 2450, .52]], insp2: [['oS', 2050, 2200, 0], ['o', 1850, 1950, .5]], insp3: [['oF', 2100, 2300, 0], ['o', 1800, 2000, .45], ['oF', 2400, 2600, .72]]}[n];
       const P = {o: [[.2, 1.75, 4.2], [0, 1.55, 0]], oF: [[.05, 1.65, 3.3], [-.05, 1.55, 0]], oS: [[1.5, 1.7, 3.8], [-.05, 1.5, 0]]};
-      L.forEach(([v, F0, F1, at_], i) => { const a = S(n) + Math.round(at_ * N(n)), b = L[i + 1] ? S(n) + Math.round(L[i + 1][3] * N(n)) : E(n), K = [[a, C(P[v][0], P[v][1], F0)], [b, C(P[v][0], P[v][1], F1)]];
-        shots.push({f0: a, f1: b, y: 1520, mood: n === 'insp3' ? dusk : room, blur: 1.6, r: 16, mid: [0, 0, 0], focus: 'oldc', step: (W, f) => { wear({}); D.fan.rotation.y = f * .5; const q = D.phone2; q.visible = true; q.position.set(...m.spot(f, 'R', 34, -4, .24)); q.rotation.set(0, 0, -.22); q.scale.setScalar(.8); }, cam: {on: 'office', K}, cast: {oldc: {on: 'office', ...man('oldc', K, m.pos, m.keys)}}}); });
+      L.forEach(([v, F0, F1, at_], i) => { const a = S(n) + Math.round(at_ * N(n)), b = L[i + 1] ? S(n) + Math.round(L[i + 1][3] * N(n)) : E(n), K = [[a, C(P[v][0], P[v][1], F0 * (NEAR[v] || 1))], [b, C(P[v][0], P[v][1], F1 * (NEAR[v] || 1))]];
+        shots.push({f0: a, f1: b, y: 1520, mood: n === 'insp3' ? dusk : room, blur: 1.6, r: 16, mid: [0, 0, 0], focus: 'oldc', step: (W, f) => { wear({}); D.fan.rotation.y = f * .07; const q = D.phone2; q.visible = true; q.position.set(...m.spot(f, 'R', 34, -4, .24)); q.rotation.set(0, 0, -.22); q.scale.setScalar(.8); }, cam: {on: 'office', K}, cast: {oldc: {on: 'office', ...man('oldc', K, m.pos, m.keys)}}}); });
       continue; }
     const L = LOOKS[n], when = v => v === 0 ? S(n) : v < 1 ? S(n) + Math.round(v * N(n)) : S(n) + v;
-    L.forEach(([v, F0, F1, at_], i) => { const a = when(at_), z = L[i + 1] ? when(L[i + 1][3]) : E(n), [e, t] = V0[v], K = [[a, C(e, t, F0)], [z, C(e, t, F1)]], cast = {}, b = boyAt(n, a), m = masAt(n);
+    L.forEach(([v, F0, F1, at_], i) => { const a = when(at_), z = L[i + 1] ? when(L[i + 1][3]) : E(n), [e, t] = V0[v], nk = NEAR[v] || 1, K = [[a, C(e, t, F0 * nk)], [z, C(e, t, F1 * nk)]], cast = {}, b = boyAt(n, a), m = masAt(n);
       if (!/^top/.test(v)) { cast.baker = {on: 'street', ...man('baker', K, m.pos, m.keys)};
         if (b) { let pos = b.pos; if (n === 'flee') pos = f => { const s = b.at(f), x = s.x, u = cl((x - 3.0) / 2.6); return [min(x, 5.6) , BZ - 7 * u * u - max(0, x - 5.6) * 1.6, -s.low * .0027]; }; cast.cut = {on: 'street', ...man('cut', K, pos, b.keys)}; } }
       shots.push({f0: a, f1: z, y: 1520, mood: ['silent', 'call', 'react', 'flee', 'end'].includes(n) ? dusk : gold, blur: 1.6, r: 18, mid: [0, 0, 0], focus: cast.cut && !/^mas/.test(v) ? 'cut' : cast.baker ? 'baker' : undefined, step: stepFor(n), cam: {on: 'street', K}, cast}); });
