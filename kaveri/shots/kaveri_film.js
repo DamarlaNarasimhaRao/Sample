@@ -147,6 +147,7 @@ export async function build(world,R,S){
   // dark, two false starts, then on
   const power=t=>{const k=[[0,0],[.7,.55],[.82,0],[1.15,.8],[1.3,.08],[1.55,1]];let v=0;for(const[a,b]of k)if(t>=a)v=b;return t>1.55?1+.025*Math.sin(t*37)*Math.sin(t*11):v};
   const cl=v=>Math.min(1,Math.max(0,v)),ease=v=>{v=cl(v);return v*v*(3-2*v)};
+  world.userData={all,L1,L2,glow,sc,trunk,clock:ck,moths,shut,inside,tl,warm,at,add,std,leafG,lm,PY,RB};
   return t=>{const shot=Math.min(3,t/5|0),u=t-shot*5,P=shot?power(2+t):power(t);L1.intensity=26*P;L2.intensity=6*P;
     for(const g of glow){g.m.color.copy(g.c).multiplyScalar(g.m.isMeshBasicMaterial?.12+.88*P:.3+.7*P);if(g.e!==undefined)g.m.emissiveIntensity=g.e*P}
     for(const a of all)a.update(1.4+t);

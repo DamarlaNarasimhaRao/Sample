@@ -1,0 +1,17 @@
+<!DOCTYPE html><meta charset=utf-8><style>body{margin:0;background:#000}</style>
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script>
+<script type="module">
+await import('../00_core/fonts.js');
+const s=await import('./kaveri2.js'),{T,makeRenderer}=await import('../00_core/ricks_style_kit.js'),{makeStage}=await import('../00_core/stage.js');
+const {EffectComposer}=await import('three/addons/postprocessing/EffectComposer.js'),{RenderPass}=await import('three/addons/postprocessing/RenderPass.js'),{UnrealBloomPass}=await import('three/addons/postprocessing/UnrealBloomPass.js'),{OutputPass}=await import('three/addons/postprocessing/OutputPass.js');
+const [W,H]=s.size,R=makeRenderer(W,H),st=makeStage(R),world=new T.Group();
+const tick=await s.build(world,R,st.S);tick(0);
+st.cam.aspect=W/H;st.show({group:world,setNight(){},update(){}});st.setNight(true);
+const h=12;Object.assign(st.sun.shadow.camera,{left:-h,right:h,top:h,bottom:-h,near:1,far:200});st.sun.shadow.camera.updateProjectionMatrix();st.sun.shadow.mapSize.set(3072,3072);st.sun.shadow.map?.dispose();st.sun.shadow.map=null;
+st.sun.target.position.set(0,1,0);st.sun.position.set(30,42,28);st.sun.intensity=.85;st.ground.material=st.ground.material.clone();st.ground.material.color.set('#6d665c');
+const aim=t=>{const c=s.camera(t);st.cam.fov=c[6];st.cam.position.set(c[0],c[1],c[2]);st.cam.lookAt(c[3],c[4],c[5]);st.cam.updateProjectionMatrix();st.sync()};aim(0);
+st.S.fog=new T.Fog('#1d2850',14,46);R.toneMappingExposure=1.18;
+const rt=new T.WebGLRenderTarget(W,H,{samples:4,type:T.HalfFloatType}),C=new EffectComposer(R,rt);
+C.addPass(new RenderPass(st.S,st.cam));C.addPass(new UnrealBloomPass(new T.Vector2(W,H),.5,.55,.82));C.addPass(new OutputPass());
+window.frame=t=>{tick(t);aim(t);const q=t<5?1:0;st.S.fog.near=q?7:14;st.S.fog.far=q?40:46;st.S.fog.color.set(q?"#28335c":"#1d2850");C.render();return R.domElement.toDataURL('image/jpeg',.93)};window.ready=1;
+</script>
