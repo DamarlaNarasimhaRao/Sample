@@ -1,0 +1,22 @@
+<!DOCTYPE html><meta charset=utf-8><style>body{margin:0;background:#000}</style>
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script>
+<script type="module">
+await import('../00_core/fonts.js');await document.fonts.ready;
+const T=await import('three'),F=await import('./film3.js');
+const imp=n=>import('three/addons/'+n);
+const {EffectComposer}=await imp('postprocessing/EffectComposer.js'),{RenderPass}=await imp('postprocessing/RenderPass.js'),{UnrealBloomPass}=await imp('postprocessing/UnrealBloomPass.js'),{OutputPass}=await imp('postprocessing/OutputPass.js'),{ShaderPass}=await imp('postprocessing/ShaderPass.js'),{RoomEnvironment}=await imp('environments/RoomEnvironment.js');
+const {W,H}=F,R=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});R.setSize(W,H);R.shadowMap.enabled=true;R.shadowMap.type=T.PCFSoftShadowMap;R.toneMapping=T.ACESFilmicToneMapping;R.toneMappingExposure=1.02;
+const S=new T.Scene(),frame=F.build(S);S.fog=new T.Fog('#23344f',18,150);S.environment=new T.PMREMGenerator(R).fromScene(new RoomEnvironment(),.04).texture;S.environmentIntensity=.14;
+const cam=new T.PerspectiveCamera(42,W/H,.25,600);
+const rt=new T.WebGLRenderTarget(W,H,{samples:4,type:T.HalfFloatType}),C=new EffectComposer(R,rt);
+C.addPass(new RenderPass(S,cam));
+// a single broken pixel would be spread into a white blot by the glow, so clean the picture first
+C.addPass(new ShaderPass({uniforms:{tDiffuse:{value:null}},vertexShader:'varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+ fragmentShader:'uniform sampler2D tDiffuse;varying vec2 v;void main(){vec3 c=texture2D(tDiffuse,v).rgb;if(any(isnan(c))||any(isinf(c)))c=vec3(0.);gl_FragColor=vec4(clamp(c,0.,6.),1.);}'}));
+C.addPass(new UnrealBloomPass(new T.Vector2(W,H),.3,.45,1.05));C.addPass(new OutputPass());
+const out=document.createElement('canvas');out.width=W;out.height=H;const g=out.getContext('2d');
+window.frame=(t,q=.93)=>{const cap=frame(t,cam);C.render();g.drawImage(R.domElement,0,0,W,H);
+ if(cap){g.font='800 52px "Noto Sans",sans-serif';g.textAlign='center';g.textBaseline='middle';const words=cap.split(' '),lines=[''];for(const w of words){const n=(lines.at(-1)+' '+w).trim();if(g.measureText(n).width>920&&lines.at(-1))lines.push(w);else lines[lines.length-1]=n}
+  lines.forEach((l,i)=>{const y=H*.79+i*70,m=g.measureText(l).width;g.fillStyle='rgba(12,10,20,.66)';g.beginPath();g.roundRect(W/2-m/2-28,y-36,m+56,72,20);g.fill();g.fillStyle='#fff3d6';g.fillText(l,W/2,y+3)})}
+ return out.toDataURL('image/jpeg',q)};window.ready=1;
+</script>
