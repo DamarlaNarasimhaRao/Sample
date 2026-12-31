@@ -1,4 +1,4 @@
-name: Lakshmi's Suitcase full video (40 split)
+name: Lakshmi's Suitcase bench ending fix (40 split)
 on:
   push: { branches: [kaveri-shot1] }
 jobs:
@@ -14,7 +14,7 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
       - run: npm i --no-save three@0.160.0 playwright && npx playwright install --with-deps chromium
-      - run: node shots/render3.mjs out ${{ matrix.part }} 40 32
+      - run: node shots/render3.mjs out $((1152 + ${{ matrix.part }})) 40 3
       - uses: actions/upload-artifact@v4
         with: { name: "part-${{ matrix.part }}", path: kaveri/out, retention-days: 1 }
   join:
@@ -27,8 +27,9 @@ jobs:
         with: { path: out, pattern: "part-*", merge-multiple: true }
       - run: |
           which ffmpeg || (sudo apt-get update -q && sudo apt-get install -yq ffmpeg)
-          test "$(ls out/f*.jpg | wc -l)" = 1248
-          mkdir result && ffmpeg -loglevel error -framerate 24 -i out/f%04d.jpg -c:v libx264 -preset slow -crf 20 -pix_fmt yuv420p -movflags +faststart result/suitcase.mp4
+          test "$(ls out/f*.jpg | wc -l)" = 96
+          git fetch -q --depth 1 origin kaveri-results && git show FETCH_HEAD:result/suitcase.mp4 > old.mp4
+          mkdir all result && ffmpeg -loglevel error -i old.mp4 -q:v 1 -start_number 0 all/f%04d.jpg && cp out/f*.jpg all/ && test "$(ls all/f*.jpg | wc -l)" = 1248 && ffmpeg -loglevel error -framerate 24 -i all/f%04d.jpg -c:v libx264 -preset slow -crf 20 -pix_fmt yuv420p -movflags +faststart result/suitcase.mp4
           ls -l result
       - run: |
           git config user.name github-actions && git config user.email github-actions@users.noreply.github.com

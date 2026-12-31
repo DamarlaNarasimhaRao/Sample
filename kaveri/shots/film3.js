@@ -160,11 +160,11 @@ export function build(S) {
       else { look([-6.6, 1.9, -29.2], [-5.4, 1.2, -37.4], 48); caption = '"MY SUITCASE!"'; }
     } else { // the next train is in thirty years
       bench.visible = true;
-      q.tha = P([-6.95, 0, -10.75], .25, step(t, 48, ['sad', 'think', 'laugh'], 1.3), {sit: 1, hands: [[.02, .9, .34], null], wind: .1});
-      q.lak = P([-5.98, 0, -10.75], -.25, step(t, 48, ['neutral', 'smug', 'laugh'], 1.3), {sit: 1, hands: [null, [-.02, .9, .34]], wind: .15});
+      q.tha = P([-6.95, 0, -10.75], .25, step(t, 48, ['sad', 'think', 'laugh'], 1.3), {sit: 1, hands: [[.02, .96, .34], null], wind: 0});
+      q.lak = P([-5.98, 0, -10.75], -.25, step(t, 48, ['neutral', 'smug', 'laugh'], 1.3), {sit: 1, hands: [null, [-.02, .96, .34]], wind: 0});
       q.bab = P([-4.97, 0, -11.1], -.3, step(t, 48, ['think', 'smug', 'grin'], 1.3), {hands: t > 49.2 ? [null, [-.6, 1.75, .2]] : null, wind: .05});
       cups.forEach((c, i) => { const g = i ? q.lak : q.tha; c.g.visible = true; const x = i ? -.02 : .02, cy = Math.cos(g.yaw), sy = Math.sin(g.yaw);
-        c.g.position.set(g.pos[0] + x * cy + .36 * sy, .88, g.pos[2] - x * sy + .36 * cy); c.st.forEach((s, j) => s.material.opacity = .3 * (1 - ((t * .8 + j / 3) % 1))); });
+        c.g.position.set(g.pos[0] + x * cy + .36 * sy, .94, g.pos[2] - x * sy + .36 * cy); c.st.forEach((s, j) => s.material.opacity = .3 * (1 - ((t * .8 + j / 3) % 1))); });
       look(mix([-5.9, 1.8, -3.2], [-5.9, 1.7, -4.0], ramp(t, 48, 52)), [-5.95, 1.15, -10.8], 42);
       caption = t < 49.2 ? '"Next train?"' : t < 50.6 ? 'Babai: "In 30 years."' : 'Say sorry while they can still hear it.';
     }

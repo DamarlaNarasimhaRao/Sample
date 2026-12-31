@@ -81,7 +81,7 @@ export function person(world, who, outfitName, extra = {}) {
     const sit = q.sit || 0, run = q.run ?? 0, stride = q.stride ?? 0, wind = q.wind ?? .12, hop = q.hop || 0, lean = q.lean || 0;
     const bobY = Math.abs(Math.sin(run)) * .07 * stride + Math.sin(t * 2.4 + sp.skin.length) * .006;
     g.position.set(q.pos[0], q.pos[1] + hop + bobY, q.pos[2]); g.rotation.y = q.yaw ?? 0; g.scale.setScalar(q.scale ?? 1);
-    const hipY = .68 - sit * .1, hip = V3(0, hipY, 0);
+    const hipY = .68 - sit * .04, hip = V3(0, hipY, 0);
     torso.position.copy(hip); torso.rotation.set(lean, 0, q.twist || 0);
     const up = (y, x = 0, z = 0) => V3(x, y, z).applyEuler(torso.rotation).add(hip);
     const targets = q.hands || [null, null];
@@ -91,8 +91,8 @@ export function person(world, who, outfitName, extra = {}) {
       const tip = ik(arms[i], sh, end, V3(s * 1, -.35, -.55)); hands[i].position.copy(tip);
       const dir = tip.clone().sub(arms[i].j.position).normalize(); hands[i].quaternion.setFromUnitVectors(V3(0, -1, 0), dir);
       const ph = run + (i ? Math.PI : 0);
-      const foot = sit ? V3(s * .13, .05 - q.pos[1] * 0, .36) : V3(s * .11, .06 + Math.max(0, Math.cos(ph)) * .2 * stride, Math.sin(ph) * .34 * stride);
-      const ft = ik(legs[i], V3(s * .1, hipY, 0), foot, V3(0, .1, 1)); feet[i].position.copy(ft);
+      const foot = sit ? V3(s * .12, .3, .46) : V3(s * .11, .06 + Math.max(0, Math.cos(ph)) * .2 * stride, Math.sin(ph) * .34 * stride);
+      const ft = ik(legs[i], V3(s * .1, hipY, 0), foot, sit ? V3(0, 1, .6) : V3(0, .1, 1)); feet[i].position.copy(ft);
       if (sk && !sit) { legs[i].b.position.lerp(ft, .5); legs[i].b.scale.y *= .5; } // only the shin below the cloth
     });
     if (band) { band.position.copy(arms[0].a.position).lerp(arms[0].j.position, .5); band.quaternion.copy(arms[0].a.quaternion); }
@@ -101,10 +101,12 @@ export function person(world, who, outfitName, extra = {}) {
       for (let i = 0; i < P.count; i++) {
         const x = skBase[i * 3], y = skBase[i * 3 + 1], z = skBase[i * 3 + 2], k = -y / .62, a = Math.atan2(z, x);
         const fl = Math.sin(t * 11 + a * 3 + k * 4) * .035 * k * wind * 2, swing = Math.sin(run + (x > 0 ? 0 : Math.PI)) * .2 * stride * k * Math.abs(x) / .27;
-        P.setXYZ(i, x * (1 + fl), y * (1 - sit * .55), z * (1 + fl) + swing - wind * .22 * k * k * (z < 0 ? 1 : .35) + sit * .34 * k);
+        if (sit) { // over the seat first, then down in front of it
+          const d = k * .62; if (d < .42) P.setXYZ(i, x, Math.max(-.1, z * .5), d); else P.setXYZ(i, x, -(d - .42), .42 + z * .45);
+        } else P.setXYZ(i, x * (1 + fl), y, z * (1 + fl) + swing - wind * .22 * k * k * (z < 0 ? 1 : .35));
       }
       P.needsUpdate = true; sk.geometry.computeVertexNormals();
-      hem.position.set(0, hipY - .6 * (1 - sit * .55), sit * .33 - wind * .12); const r = skirt === 'saree' ? .292 : .272; hem.scale.set(r, 1, r * (1 + wind * .15));
+      hem.position.set(0, hipY - (sit ? .18 : .6), sit ? .42 : -wind * .12); const r = skirt === 'saree' ? .292 : .272; hem.scale.set(r, 1, sit ? r * .45 : r * (1 + wind * .15));
     }
     for (const r of ribbons) {
       const P = r.m.geometry.attributes.position, flying = r === towel && q.lost;
