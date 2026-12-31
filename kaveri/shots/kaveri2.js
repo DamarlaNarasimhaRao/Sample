@@ -49,7 +49,7 @@ export async function build(world,R,S){
   const trail=grp();const scuffs=[];for(const x of[-.22,.2])for(let k=0;k<20;k++){const m=box(trail,std('#2a2420',.35,{transparent:true,opacity:.55,depthWrite:false}),x+rnd(-.025,.025),PY+.006,-k*.11,rnd(.012,.026),.003,rnd(.06,.11),.001);m.castShadow=false;m.rotation.y=rnd(-.12,.12);scuffs.push(m)}
   for(let i=0;i<26;i++)spr(trail,'#a89c88',.16,rnd(.1,.34),rnd(-.55,.55),PY+rnd(.02,.2),rnd(-.75,-.1),false);
   const tag=grp();card(tag,[['LAKSHMI',1.25],['TO BE COLLECTED',.7],['AT 9:00',1]],.34,.25,'#d9cda8','#241408',0,0,0,Math.PI,.04);
-  {const back=P3(tag,new T.PlaneGeometry(.34,.25),std('#cbb98a',.9),0,0,.001);back.rotation.y=0}
+  {card(tag,[['KAVERI STATION',1],['PARCEL  No. 9',.85]],.34,.25,'#cbb98a','#3a2a14',0,0,.003,0,.04)}
   P3(tag,new T.TubeGeometry(new T.CatmullRomCurve3([[-.02,.12,0],[-.09,.19,.02],[-.06,.3,.08]].map(a=>new T.Vector3(...a))),16,.005,6),std('#7a6238',.8),0,0,0);
   // train leaving: lamp housing with a small red lens, warm windows along the coach
   const tail=grp(),iron2=std('#17181c',.45,{metalness:.6});box(tail,iron2,0,0,0,.2,.3,.2,.03);box(tail,iron2,0,.19,0,.26,.05,.26,.01);
@@ -72,7 +72,7 @@ export async function build(world,R,S){
     door.visible=s2;inL.intensity=s2?3.6:0;inL2.intensity=s2?2:0;
     ripple.forEach(m=>m.visible=false);loose.visible=shot===1;trail.visible=tag.visible=shot===3;tail.visible=shot===4;tailL.intensity=0;moon.intensity=0;
     U.clock.group.traverse(o=>{if(o.isGroup&&Math.abs(o.position.z-.042)<.001)o.rotation.z=0});
-    sc.visible=shot!==4;for(const c of sc.children)if(c.position.z>.1&&c.position.x>0)c.visible=shot!==3;
+    sc.visible=shot!==4;U.trunk.visible=shot!==4;for(const c of sc.children)if(c.position.z>.1&&c.position.x>0)c.visible=shot!==3;
     if(shot<3){sc.position.set(.9,PY,2.25);sc.rotation.set(0,-.2,.03)}
     if(shot===1){const k=cl(u/4.4),e=1-Math.pow(1-k,2.4),x=-21+17.6*e;train.position.x=x;coaches[0].group.position.x=-21.7;coaches[1].group.position.x=-53;
       eng.roll(x);eng.update(1+u*1.6);
