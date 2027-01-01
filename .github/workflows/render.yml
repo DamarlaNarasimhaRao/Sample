@@ -1,0 +1,28 @@
+name: part 5 in 40 pieces
+on:
+  push: { branches: [film/pelli5] }
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy: { fail-fast: false, matrix: { part: [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39] } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1 npm i --no-audit --no-fund && (command -v google-chrome || npx playwright install --with-deps chromium) && (command -v ffmpeg || (sudo apt-get update -q && sudo apt-get install -yq ffmpeg))
+      - run: node draw.mjs ${{ matrix.part }} 40
+      - uses: actions/upload-artifact@v4
+        with: { name: "part-${{ matrix.part }}", path: out, retention-days: 1 }
+  join:
+    needs: render
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    permissions: { contents: write }
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { path: result, pattern: "part-*", merge-multiple: true }
+      - run: |
+          ls -la result; mkdir r && cd r && git init -q && git config user.name github-actions && git config user.email github-actions@users.noreply.github.com
+          mv ../result . && git add result && git commit -qm "pieces of ${GITHUB_SHA}"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${GITHUB_REPOSITORY}" "HEAD:refs/heads/finished/pelli5"
