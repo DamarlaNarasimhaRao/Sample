@@ -1,0 +1,28 @@
+name: nandu_coaster
+on:
+  push: { branches: [film/nandu_coaster] }
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    strategy: { fail-fast: false, matrix: { part: ["000 0 49", "001 49 98", "002 98 148", "003 148 197", "004 197 247", "005 247 296", "006 296 346", "007 346 395", "008 395 445", "009 445 494", "010 494 543", "011 543 593", "012 593 642", "013 642 692", "014 692 741", "015 741 791", "016 791 840", "017 840 890", "018 890 939", "019 939 989", "020 989 1038", "021 1038 1087", "022 1087 1137", "023 1137 1186", "024 1186 1236", "025 1236 1285", "026 1285 1335", "027 1335 1384", "028 1384 1434", "029 1434 1483", "030 1483 1532", "031 1532 1582", "032 1582 1631", "033 1631 1681", "034 1681 1730", "035 1730 1780", "036 1780 1829", "037 1829 1879", "038 1879 1928", "039 1928 1978", "040 1978 2027", "041 2027 2076", "042 2076 2126", "043 2126 2175", "044 2175 2225", "045 2225 2274", "046 2274 2324", "047 2324 2373", "048 2373 2423", "049 2423 2472", "050 2472 2521", "051 2521 2571", "052 2571 2620", "053 2620 2670", "054 2670 2719", "055 2719 2769", "056 2769 2818", "057 2818 2868", "058 2868 2917", "059 2917 2967"] } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1 npm i --no-audit --no-fund && (command -v google-chrome || npx playwright install --with-deps chromium) && (command -v ffmpeg || (sudo apt-get update -q && sudo apt-get install -yq ffmpeg))
+      - run: node draw.mjs ${{ matrix.part }}
+      - uses: actions/upload-artifact@v4
+        with: { name: "part-${{ strategy.job-index }}", path: out, retention-days: 1 }
+  join:
+    needs: render
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    permissions: { contents: write }
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { path: result, pattern: "part-*", merge-multiple: true }
+      - run: |
+          mkdir r && cd r && git init -q && git config user.name github-actions && git config user.email github-actions@users.noreply.github.com
+          mv ../result . && git add result && git commit -qm "pieces of ${GITHUB_SHA}"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${GITHUB_REPOSITORY}" "HEAD:refs/heads/finished/nandu_coaster"
